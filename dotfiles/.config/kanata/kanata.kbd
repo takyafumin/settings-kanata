@@ -1,0 +1,116 @@
+;; 0. グローバル設定
+(defcfg
+    process-unmapped-keys yes   ;; defsrc で定義しないキーも通す
+    concurrent-tap-hold true    ;; ★ defchordsv2 を使うなら必須
+)
+
+;; 1. 使用キーの定義
+(defsrc
+    esc     f1      f2      f3      f4      f5      f6      f7      f8      f9      f10     f11     f12
+    grv     1       2       3       4       5       6       7       8       9       0       -       =       bspc
+    tab     q       w       e       r       t       y       u       i       o       p       ⎡       ⎣       \
+    caps    a       s       d       f       g       h       j       k       l       ;       apo     ret
+    lsft    z       x       c       v       b       n       m       ,       .       /       rsft
+    fn      lctl    lalt    lmet            spc                     rmet    ralt
+)
+
+;; 2. 変数の定義
+(defvar
+    ;; 数値(時間)の単位: ms
+    tap-time    180
+    hold-time   180
+    double-tap-time   300
+ 
+    left-hand-keys (
+        q w e r t
+        a s d f g
+        z x c v b
+    )
+
+    right-hand-keys (
+        y u i o p
+        h j k l ;
+        n m , . /
+    )
+)
+
+;; 3. 複雑な操作の定義
+(defalias
+    tap (multi
+        (layer-switch nomods)
+        (on-idle-fakekey to-base tap 25)
+    )
+    a  (tap-hold $tap-time $hold-time a lctl)
+    s  (tap-hold $tap-time $hold-time s lmet)
+    d  (tap-hold $tap-time $hold-time d lalt)
+    f  (tap-hold $tap-time $hold-time f lsft)
+    j  (tap-hold $tap-time $hold-time j rsft)
+    k  (tap-hold $tap-time $hold-time k ralt)
+    l  (tap-hold $tap-time $hold-time l rmet)
+    ;  (tap-hold $tap-time $hold-time ; rctl)
+    en (tap-hold $tap-time $hold-time Lang2 lmet)
+    ja (tap-hold $tap-time $hold-time Lang1 rmet)
+    funct (tap-dance $double-tap-time (lsft (layer-while-held function)))   ;; タップor長押し→Left shift, 2回タップ+長押し→Functionレイヤー
+    spc (tap-hold $tap-time $hold-time spc (layer-while-held nav))
+    fn (tap-hold $tap-time $hold-time  fn (layer-while-held function))   ;; タップor長押し→Left shift, 2回タップ+長押し→Functionレイヤー
+    nav-c (tap-hold $tap-time $hold-time tab (layer-while-held nav-ctrl))
+    ;; ★ここを追加
+    c-left  (multi rctl left)
+    c-down  (multi rctl down)
+    c-up    (multi rctl up)
+    c-right (multi rctl right)
+)
+
+;; 4. レイヤー定義
+;; --- ベースレイヤー ---
+(deflayer base
+    _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       @a      @s      @d      @f      _       _       @j      @k      @l      @;      _       _
+    _       _       _       _       _       _       _       _       _       _       _       _
+    @fn     _       _       @en             @spc                    @ja     _
+)
+
+;; --- nomodsレイヤー ---
+(deflayer nomods
+    _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       a       s       d       f       _       h       j       k       l       ;       _       _
+    @funct  _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _               _                       _       _
+)
+;; --- arrowレイヤー ---
+(deflayer nav
+    _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       esc     _       _       _       _       _       _       _       _       _       _       _       _
+    _       rctl    lmet    lalt    lsft    _       left    down    up      right   S-;     _       _
+    @funct  _       _       _       _       _       ret     ret     _       _       _       _
+    _       _       _       esc             _                       tab     _
+)
+;; --- Ctrl付きナビレイヤー ---
+(deflayer nav-ctrl
+    _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _       _       _       @c-left @c-down @c-up   @c-right _       _       _
+    _       _       _       _       _       _       _       _       _       _       _       _
+    _       _       _       _               _                       _       _
+)
+
+(deffakekeys
+    to-base (layer-switch base)
+)
+
+;; --- Functionレイヤー ---
+(deflayer function
+    _       brdn    brup    mctl    sls     dtn     dnd     prev    pp      next    mute    voldwn  volu
+    _       f1      f2      f3      f4      f5      f6      f7      f8      f9      f10     f11     f12     _
+    _       C-tab   bspc    up      del     C-S-tab kp,     kp7     kp8     kp9     S--     ret     _       _
+    -       home    lft     down    rght    end     kp.     kp4     kp5     kp6     kp+     kp*     _
+    @funct  pgup    M-z     M-S-z   pgdn    kp0     kp1     kp2     kp3     -       kp/     _
+    _       _       _       _               _                       @ja     fn
+)
+
